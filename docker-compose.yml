@@ -1,0 +1,86 @@
+name: lakehouse-memory-study
+
+services:
+  minio:
+    image: docker.io/pgsty/silo:RELEASE.2026-10-26T00-00-00Z
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-lakehouseadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-lakehousepassword123}
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: docker.io/pgsty/silo:RELEASE.2026-10-26T00-00-00Z
+    depends_on:
+      - minio
+    entrypoint: ['/bin/sh', '-c']
+    # Wait for storage, then create the benchmark bucket.
+    command:
+      - >-
+        until mc alias set study http://minio:9000
+        '${MINIO_ROOT_USER:-lakehouseadmin}' '${MINIO_ROOT_PASSWORD:-lakehousepassword123}';
+        do sleep 2; done;
+        mc mb --ignore-existing study/lakehouse
+
+  spark:
+    image: apache/spark:3.5.9-scala2.12-java17-python3-ubuntu
+    # Let Spark write CSV files into the mounted project folder.
+    user: '0:0'
+    working_dir: /workspace
+    environment:
+      HOME: /tmp
+      SPARK_LOCAL_HOSTNAME: localhost
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    volumes:
+      - ./:/workspace
+      - ivy_cache:/tmp/.ivy2
+    entrypoint:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - local[2]
+      - --driver-memory
+      - 2g
+      - --packages
+      - io.delta:delta-spark_2.12:3.3.2,org.apache.hadoop:hadoop-aws:3.3.4
+      - --conf
+      - spark.jars.ivy=/tmp/.ivy2
+      - --conf
+      - spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension
+      - --conf
+      - spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog
+      - --conf
+      - spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      - --conf
+      - spark.hadoop.fs.s3a.endpoint=http://minio:9000
+      - --conf
+      - spark.hadoop.fs.s3a.path.style.access=true
+      - --conf
+      - spark.hadoop.fs.s3a.connection.ssl.enabled=false
+      - --conf
+      - spark.hadoop.fs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+      - --conf
+      - spark.hadoop.fs.s3a.access.key=${MINIO_ROOT_USER:-lakehouseadmin}
+      - --conf
+      - spark.hadoop.fs.s3a.secret.key=${MINIO_ROOT_PASSWORD:-lakehousepassword123}
+      - --conf
+      - spark.hadoop.fs.s3a.endpoint.region=us-east-1
+      - --conf
+      - spark.sql.shuffle.partitions=4
+      - --conf
+      - spark.sql.session.timeZone=UTC
+    command:
+      - /workspace/src/benchmark.py
+      - --run-id
+      - demo
+      - --versions
+      - '8'
+
+volumes:
+  minio_data:
+  ivy_cache:

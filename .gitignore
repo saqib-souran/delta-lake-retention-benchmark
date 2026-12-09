@@ -1,0 +1,16 @@
+.env
+data/tpch/sf1/*
+!data/tpch/sf1/customer.parquet
+!data/tpch/sf1/orders.parquet
+__pycache__/
+.pytest_cache/
+*.pyc
+results/*.csv
+!results/baseline-append50.csv
+!results/baseline-update50.csv
+!results/baseline-append50-*.csv
+!results/baseline-update50-*.csv
+results/*.png
+!results/workload-storage.png
+!results/workload-latency.png
+.DS_Store
