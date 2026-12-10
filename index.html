@@ -22,31 +22,31 @@
       <ol class="tasks">
         <li>
           <h3>Read the Delta Lake and Lakehouse papers</h3>
-          <p>My takeaway is that the Delta log is a map. It tells Spark which Parquet files belong to each version. The lakehouse setup lets Spark use those files directly from object storage.</p>
+          <p>So I started reading a bit of Delta Lake Paper. SO there is this amazing this called <strong>Delta log in Delta lake</strong> which keep tracks of the changes in delta tables and It tells Spark <strong>which Parquet files belong to each version</strong>. The lakehouse setup lets Spark use those files directly from object storage.</p>
           <p><a href="https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf">Delta Lake paper</a> · <a href="https://people.eecs.berkeley.edu/~matei/papers/2021/cidr_lakehouse.pdf">Lakehouse paper</a></p>
         </li>
         <li>
           <h3>Set up the local stack</h3>
-          <p>Docker runs Spark, Delta Lake and an S3-compatible storage service. Spark makes the changes, and the storage service holds the Parquet files and the Delta log.</p>
+          <p><strong>Docker runs Spark, Delta Lake and an S3-compatible storage service</strong>. Spark makes the changes, and the storage service holds the Parquet files and the Delta log.</p>
         </li>
         <li>
           <h3>Choose a small TPC-H dataset</h3>
-          <p>TPC-H is a standard benchmark with generated business data. I used its Scale Factor 1 dataset (SF1) and loaded two tables: <code>customer</code> has 150,000 customers and their account balances, and <code>orders</code> has 1.5 million orders linked to those customers.</p>
-          <p>I ran two experiments on separate copies of the same starting customer table. One mostly inserted new customer rows. The other mostly updated existing customers' balances. The orders table stayed the same in both runs.</p>
-          <p>Q22 means Query 22 from the TPC-H benchmark. It uses customer balances and order records to find customers in selected countries who have an above-average balance and no orders. I timed it on the latest customer table and on the original version.</p>
+          <p>TPC-H is a standard benchmark with generated business data. I used its <strong>Scale Factor 1 dataset (SF1)</strong> and loaded two tables: <strong><code>customer</code> has 150,000 customers</strong> and their account balances, and <strong><code>orders</code> has 1.5 million orders</strong> linked to those customers.</p>
+          <p>I ran two experiments on separate copies of the same starting customer table. One <strong>mostly inserted new customer rows</strong>. The other <strong>mostly updated existing customers' balances</strong>. The orders table stayed the same in both runs.</p>
+          <p><strong>Q22 means Query 22</strong> from the TPC-H benchmark. It uses customer balances and order records to find customers in selected countries who have an <strong>above-average balance and no orders</strong>. I timed it on the latest customer table and on the original version.</p>
         </li>
         <li>
           <h3>Make the changes repeatable</h3>
-          <p>The demo can insert, update and delete. The main comparison uses 50 changes per run and 250 rows per change. One run does 40 inserts and 10 updates. The other flips that mix. I used seed 42 so I can pick the same rows again.</p>
+          <p>The demo can insert, update and delete. The main comparison uses <strong>50 changes per run and 250 rows per change</strong>. One run does 40 inserts and 10 updates. The other flips that mix. I used <strong>seed 42</strong> so I can pick the same rows again.</p>
         </li>
         <li>
           <h3>Measure the cost of keeping history</h3>
-          <p>Every 10 versions, I recorded storage, Parquet files, and log size. I also timed Q22 on the latest snapshot and version 0. Both runs started at 12.4 MB. By version 50, the insert-heavy run used 141.3 MB and the update-heavy run used 513.0 MB. Old files, it turns out, take up real space.</p>
+          <p><strong>Every 10 versions</strong>, I recorded storage, Parquet files, and log size. I also timed Q22 on the latest snapshot and version 0. Both runs started at 12.4 MB. <strong>By version 50, the insert-heavy run used 141.3 MB and the update-heavy run used 513.0 MB</strong>. Old files, it turns out, take up real space.</p>
           <figure>
             <a href="results/block1/initial/workload-storage.png"><img src="results/block1/initial/workload-storage.png" alt="At version 50, the insert-heavy run used 141.3 MB and the update-heavy run used 513.0 MB."></a>
             <figcaption>Storage grew about 3.6 times larger in the update-heavy run by version 50.</figcaption>
           </figure>
-          <p>I repeated the Q22 comparison three times per workload. At version 50, reading the latest snapshot took 50–72% as long as reading version 0 across the six trials. The timer includes both opening the snapshot and running the query.</p>
+          <p>I repeated the Q22 comparison <strong>three times per workload</strong>. At version 50, reading the latest snapshot took <strong>50–72% as long as reading version 0</strong> across the six trials. The timer includes both opening the snapshot and running the query.</p>
           <p><a href="results/block1/initial/workload-files.png">File-count plot</a> · <a href="results/block1/repeated/workload-latency-repeated.png">Q22 latency plot</a></p>
         </li>
       </ol>
@@ -57,15 +57,15 @@
       <ol class="tasks">
         <li>
           <h3>Change the expiration policy</h3>
-          <p>The seven-day setting kept all snapshots in these fresh tables. Zero-hour VACUUM, used only on isolated lab tables, cut storage by a median of 81.7%. Version 0 became unreadable in all eight configurations. One or two recent snapshots still worked where their files were available.</p>
+          <p><strong>The seven-day setting kept all snapshots</strong> in these fresh tables. <strong>Zero-hour VACUUM</strong>, used only on isolated lab tables, cut storage by a median of <strong>81.7%</strong>. <strong>Version 0 became unreadable</strong> in all eight configurations. One or two recent snapshots still worked where their files were available.</p>
         </li>
         <li>
           <h3>Change the workload and batch size</h3>
-          <p>I compared mostly inserts with mostly updates, then tried 250 and 500 rows per batch without compaction. With history kept, doubling the update-heavy batch barely changed storage in this test: 112.24 MB versus 112.39 MB.</p>
+          <p>I compared mostly inserts with mostly updates, then tried <strong>250 and 500 rows per batch</strong> without compaction. With history kept, doubling the update-heavy batch barely changed storage in this test: <strong>112.24 MB versus 112.39 MB</strong>.</p>
         </li>
         <li>
           <h3>Try different target file sizes</h3>
-          <p>I compared no compaction with 4 MiB and 16 MiB targets. The larger target left one active file for each workload. The smaller target helped the insert-heavy run.</p>
+          <p>I compared no compaction with <strong>4 MiB and 16 MiB targets</strong>. The larger target left <strong>one active file for each workload</strong>. The smaller target helped the insert-heavy run.</p>
           <table>
             <caption>Active Parquet files before and after OPTIMIZE, 250 rows per batch</caption>
             <thead>
@@ -79,7 +79,7 @@
         </li>
         <li>
           <h3>See how compaction and expiration work together</h3>
-          <p>OPTIMIZE combines active files. VACUUM clears obsolete files once the policy lets them go. With the 16 MiB target, the insert-heavy table used 50.45 MB while keeping history and 12.75 MB after zero-hour VACUUM. Fewer active files did not consistently make Q22 faster.</p>
+          <p><strong>OPTIMIZE combines active files</strong>. <strong>VACUUM clears obsolete files</strong> once the policy lets them go. With the 16 MiB target, the insert-heavy table used <strong>50.45 MB while keeping history and 12.75 MB after zero-hour VACUUM</strong>. Fewer active files did not consistently make Q22 faster.</p>
           <figure>
             <a href="results/block2/block2-study-20261209-170206-summary.png"><img src="results/block2/block2-study-20261209-170206-summary.png" alt="Block 2 comparison of storage, readable snapshots, Q22 time and VACUUM time across eight configurations." loading="lazy"></a>
             <figcaption>Click the chart for a full-size view of storage, readable snapshots, query time, and VACUUM time.</figcaption>
@@ -88,7 +88,7 @@
         </li>
         <li>
           <h3>Estimate the monthly cost</h3>
-          <p>Using S3 storage and request prices, I estimated €0.039–€0.061 per month for this small workload. The example assumes 30 commits, 1,000 queries, and four maintenance cycles per month. A few cents here, but the model shows what contributes to the bill.</p>
+          <p>Using S3 storage and request prices, I estimated <strong>€0.039–€0.061 per month</strong> for this small workload. The example assumes 30 commits, 1,000 queries, and four maintenance cycles per month. A few cents here, but the model shows what contributes to the bill.</p>
           <p><a href="results/block2/block2-study-20261209-170206-cost.csv">Cost estimate CSV</a></p>
         </li>
       </ol>
