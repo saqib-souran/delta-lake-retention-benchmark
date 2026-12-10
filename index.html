@@ -22,7 +22,7 @@
       <ol class="tasks">
         <li>
           <h3>Read the Delta Lake and Lakehouse papers</h3>
-          <p>So I started reading a bit of Delta Lake Paper. SO there is this <strong>Delta log in Delta lake</strong> which keep tracks of the changes in delta tables and It tells Spark <strong>which Parquet files belong to each version</strong>. The lakehouse setup lets Spark use those files directly from object storage.</p>
+          <p>So I started reading a bit of Delta Lake Paper. So there is this <strong>Delta log in Delta lake</strong> which keep tracks of the changes in delta tables and It tells Spark <strong>which Parquet files belong to each version</strong>. The lakehouse setup lets Spark use those files directly from object storage.</p>
           <p><a href="https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf">Delta Lake paper</a> · <a href="https://people.eecs.berkeley.edu/~matei/papers/2021/cidr_lakehouse.pdf">Lakehouse paper</a></p>
         </li>
         <li>
@@ -91,12 +91,12 @@
     </section>
 
     <section id="meeting">
-      <h2>Questions for the meeting</h2>
+      <h2>Need your Supervision and Review</h2>
       <ul>
-        <li>Is Q22 enough for the timing comparison, or should I also run Q13, which is already in the code?</li>
-        <li>Should I time opening a snapshot separately from running Q22?</li>
-        <li>Which retention window would be most useful to test on data that has actually aged?</li>
-        <li>For the monthly cost estimate, which cloud storage service and region should I use, and what storage and request volumes should I assume?</li>
+        <li>Could you please review my experiment and let me know if I’m missing anything or if there’s anything I should change?</li>
+        <li>Are the graphs easy to understand? Which one should I focus on in the presentation?</li>
+        <li>Is <a href="https://github.com/saqib-souran/delta-lake-retention-benchmark/blob/main/src/queries.py#L16">Query 22</a> enough, or would you like me to try other queries?</li>
+        <li>How should I start estimating the monthly cost? Should I report how much storage the table uses and then work out what that would cost in money? Is there a simple example I can follow?</li>
       </ul>
       <p>The LaTeX report and oral presentation are still to prepare. This page is my working outline.</p>
       <p><a href="https://github.com/saqib-souran/delta-lake-retention-benchmark/blob/main/REPRODUCE.md">Run commands</a> · <a href="https://github.com/saqib-souran/delta-lake-retention-benchmark">Project on GitHub</a></p>
