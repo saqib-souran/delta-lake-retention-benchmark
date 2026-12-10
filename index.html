@@ -38,13 +38,10 @@
     <p>With the 16 MiB target, the insert-heavy table still occupied 50.45 MB while keeping history. It fell to 12.75 MB after zero-hour VACUUM. Compaction reduced the active file count. VACUUM removed the obsolete files.</p>
     <p>Doubling the batch size barely changed the update-heavy storage in this test: 112.24 MB with 250 rows per batch and 112.39 MB with 500. Both runs kept history and skipped compaction. Q22 timings varied across the Block 2 configurations.</p>
 
-    <details>
-      <summary>Show the full Block 2 chart</summary>
-      <figure>
-        <a href="results/block2/block2-study-20261209-170206-summary.png"><img src="results/block2/block2-study-20261209-170206-summary.png" alt="Block 2 comparison of storage, readable snapshots, Q22 time and VACUUM time across eight configurations." loading="lazy"></a>
-        <figcaption>Click the chart to see it full size.</figcaption>
-      </figure>
-    </details>
+    <figure>
+      <a href="results/block2/block2-study-20261209-170206-summary.png"><img src="results/block2/block2-study-20261209-170206-summary.png" alt="Block 2 comparison of storage, readable snapshots, Q22 time and VACUUM time across eight configurations." loading="lazy"></a>
+      <figcaption>Click the chart to see it full size.</figcaption>
+    </figure>
     <p>The small workload model gave about €0.039–€0.061 per month for storage and requests, assuming 30 commits and 1,000 queries per month.</p>
     <p><a href="results/block2/block2-study-20261209-170206.csv">Measurements CSV</a> · <a href="results/block2/block2-study-20261209-170206-cost.csv">Cost estimate CSV</a></p>
 
