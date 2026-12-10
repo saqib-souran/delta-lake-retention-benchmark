@@ -17,8 +17,15 @@ h3 { margin: 0 0 .4rem; line-height: 1.3; }
 figure { margin: 1.25rem 0; }
 img { display: block; max-width: 100%; height: auto; }
 figcaption { margin-top: .5rem; }
+.plot-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.plot-pair figure { margin: 0; }
+.plot-pair img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
 a { color: #174e9c; text-underline-offset: .15em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 table { width: 100%; max-width: 32rem; border-collapse: collapse; }
 caption { text-align: left; color: #505050; margin-bottom: .35rem; }
 th, td { padding: .3rem .6rem; text-align: left; border-bottom: 1px solid #ccc; }
+
+@media (max-width: 38rem) {
+  .plot-pair { grid-template-columns: 1fr; }
+}

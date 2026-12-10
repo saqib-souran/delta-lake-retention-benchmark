@@ -47,7 +47,21 @@
             <figcaption>Storage grew about 3.6 times larger in the update-heavy run by version 50.</figcaption>
           </figure>
           <p>I repeated the Q22 comparison <strong>three times per workload</strong>. At version 50, reading the latest snapshot took <strong>50–72% as long as reading version 0</strong> across the six trials. The timer includes both opening the snapshot and running the query.</p>
-          <p><a href="results/block1/initial/workload-files.png">File-count plot</a> · <a href="results/block1/repeated/workload-latency-repeated.png">Q22 latency plot</a></p>
+          <div class="plot-pair">
+            <figure>
+              <a href="results/block1/initial/workload-files.png" aria-label="Open the file-count plot full size">
+                <img src="results/block1/initial/workload-files.png" alt="The stored Parquet file count grew faster in the update-heavy run." loading="lazy">
+              </a>
+              <figcaption>File count by version</figcaption>
+            </figure>
+            <figure>
+              <a href="results/block1/repeated/workload-latency-repeated.png" aria-label="Open the Q22 latency plot full size">
+                <img src="results/block1/repeated/workload-latency-repeated.png" alt="Repeated Q22 timings for the latest snapshot and version 0, with the range across trials." loading="lazy">
+              </a>
+              <figcaption>Q22 latency across repeated runs</figcaption>
+            </figure>
+          </div>
+          <p>Click either plot to open it full size.</p>
         </li>
       </ol>
     </section>
