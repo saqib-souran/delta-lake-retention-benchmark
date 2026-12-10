@@ -1,16 +1,11 @@
-# Source code guide
+# Source notes
 
-Read [benchmark.py](benchmark.py) first. It loads the data, creates version
-0, applies one batch per version, and writes the CSV. At a checkpoint it
-calls the measurement helpers.
+I start with [benchmark.py](benchmark.py). It loads the data, runs one
+change per version, and writes the CSV.
 
-| File | Job |
-|---|---|
-| [benchmark.py](benchmark.py) | Runs Block 1. Keeps all history. |
-| [workload.py](workload.py) | Chooses customer rows and applies an insert, update, or delete. Checks how many rows Delta changed. |
-| [queries.py](queries.py) | Holds the SQL. Q13 counts customers by order count. Q22 groups high-balance customers with no orders by phone country code. |
-| [measurements.py](measurements.py) | Counts stored objects and times the latest snapshot and version 0. |
-| [block2.py](block2.py) | Reuses the workload helpers, then runs OPTIMIZE and VACUUM and checks time travel. |
+- [workload.py](workload.py) picks rows and changes them.
+- [queries.py](queries.py) holds Q13 and Q22.
+- [measurements.py](measurements.py) counts files and times the queries.
+- [block2.py](block2.py) tests compaction and retention.
 
-The plotting scripts are in [analysis](../analysis/). They read CSV files
-on the host and do not start Spark.
+The plot scripts are under [analysis](../analysis/).

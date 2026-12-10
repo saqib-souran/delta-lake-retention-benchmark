@@ -1,46 +1,30 @@
-# Results guide
-
-Start with the three charts in Block 1 and the comparison chart in Block 2.
-The CSVs contain the measured values behind them. New experiments write to
-`runs/` so these files can be reviewed and reproduced.
+# Results notes — draft
 
 ## Block 1 — Keep history
 
-Both workloads started at about **12.4 MB**. By version 50, the insert-heavy
-run used **141.3 MB** and had **62 Parquet files**. The update-heavy run used
-**513.0 MB** and had **92 Parquet files**. Updating a batch can rewrite larger
-files than inserting a batch. Those older files still occupy space while
-the table keeps history.
+At version 50, the insert-heavy run used **141.3 MB** and had **62 Parquet
+files**. The update-heavy run used **513.0 MB** and had **92 files**. Both
+started at about 12.4 MB.
 
-- [Storage growth](block1/initial/workload-storage.png)
-- [Data file count](block1/initial/workload-files.png)
-- [Initial Q22 latency](block1/initial/workload-latency.png)
-- [Initial insert-heavy CSV](block1/initial/baseline-append50-20261120-163848.csv)
-  and [initial update-heavy CSV](block1/initial/baseline-update50-20261120-163848.csv)
+- [Storage plot](block1/initial/workload-storage.png) and [file-count plot](block1/initial/workload-files.png)
+- [Insert-heavy CSV](block1/initial/baseline-append50-20261120-163848.csv) and [update-heavy CSV](block1/initial/baseline-update50-20261120-163848.csv)
+- [First latency plot](block1/initial/workload-latency.png) and [repeated latency plot](block1/repeated/workload-latency-repeated.png)
+- [Repeated-run CSVs](block1/repeated/)
 
-The [repeated latency chart](block1/repeated/workload-latency-repeated.png)
-shows three runs per workload. Timing varied across checkpoints. At version
-50, Q22 on the latest snapshot took **50–72%** as long as on version 0 in
-these six trials. The timer covers snapshot access and query execution.
-The experiment does not isolate which part caused the gap.
-
-[Repeated-run CSVs](block1/repeated/)
+Q22 time varied across checkpoints. At version 50, the latest snapshot
+was faster in all six trials. The timing includes opening the snapshot.
+Open question for the write-up: how much of the gap comes from opening
+the snapshot?
 
 ## Block 2 — Expire history and compact files
 
-Zero-hour VACUUM reduced storage by a median of **81.7%** across eight
-configurations. Version 0 became unreadable in all eight, while one or two
-snapshots remained readable. The 16 MiB OPTIMIZE target reduced both
-workloads to one active file. Q22 latency did not improve consistently after
-maintenance. The estimated monthly storage and request cost was
-**€0.039–€0.061** under the modeled workload.
+Zero-hour VACUUM saved a median of **81.7%** of storage in the lab. Version
+0 became unreadable in all eight configurations. Compaction reduced the
+active file count, and query times varied.
 
-- [Full findings and per-configuration table](block2/block2-study-20261209-170206-report.md)
-- [Storage, readability, Q22, and VACUUM chart](block2/block2-study-20261209-170206-summary.png)
-- [Measured CSV](block2/block2-study-20261209-170206.csv)
-- [Cost estimate CSV](block2/block2-study-20261209-170206-cost.csv)
+- [Comparison plot](block2/block2-study-20261209-170206-summary.png)
+- [Measurements](block2/block2-study-20261209-170206.csv) and [cost estimates](block2/block2-study-20261209-170206-cost.csv)
+- [Full experiment table](block2/block2-study-20261209-170206-report.md)
+- [Experiment design](../docs/experiment-design.md) and [run commands](../REPRODUCE.md)
 
-The seven-day policy was tested on fresh data and represents preserved
-history. The zero-hour setting is an isolated lab comparison. The Block 2
-latency results come from one run per configuration. See the [experiment
-design](../docs/experiment-design.md) for what each metric covers.
+Still to write up: how the lab comparison applies to real retention policies.

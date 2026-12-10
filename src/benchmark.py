@@ -7,7 +7,7 @@ from pathlib import Path
 
 from measurements import file_metrics, query_timings
 from queries import QUERIES
-from workload import PROFILES, ROW_CHANGE, apply_change, checked_rows
+from workload import PROFILES, ROW_CHANGE, apply_change, checked_rows, make_plan
 
 
 def parse_args():
@@ -33,6 +33,24 @@ def parse_args():
     return args
 
 
+def csv_columns(queries):
+    columns = [
+        "run_id", "profile", "seed", "batch_rows", "repeats", "measure_every",
+        "version", "operation", "rows_affected", "customer_rows",
+        "stored_bytes", "data_bytes", "data_files", "log_bytes", "log_files",
+        "checkpoint_bytes",
+    ]
+    for name in queries:
+        columns.extend([
+            f"{name}_current_ms",
+            f"{name}_version_0_ms",
+            f"{name}_current_samples_ms",
+            f"{name}_version_0_samples_ms",
+            f"{name}_paired_ratio",
+        ])
+    return columns
+
+
 def run(spark, args):
     from delta.tables import DeltaTable
     from pyspark.sql import functions as F
@@ -49,35 +67,14 @@ def run(spark, args):
     orders = spark.read.parquet(f"{args.data_dir}/orders.parquet")
     orders.createOrReplaceTempView("orders")
     source_rows, max_key = source.agg(F.count("*"), F.max("c_custkey")).first()
-    profile = PROFILES[args.profile]
-    operations = ["initial_load"]
-    for step in range(args.versions):
-        operations.append(profile[step % len(profile)])
-    expected_rows = source_rows
-    if args.batch_rows > source_rows:
-        raise ValueError("--batch-rows cannot exceed the source row count")
-    for operation in operations[1:]:
-        if operation != "insert" and expected_rows < args.batch_rows:
-            raise ValueError("The workload would run out of customers for a full batch")
-        expected_rows += ROW_CHANGE[operation] * args.batch_rows
+    operations = make_plan(args.profile, args.versions, args.batch_rows, source_rows)
 
     # Start a new Delta table at version 0.
     source.write.format("delta").mode("errorifexists").save(path)
     table = DeltaTable.forPath(spark, path)
     results_path.parent.mkdir(parents=True, exist_ok=True)
     with results_path.open("x", newline="", encoding="utf-8") as output:
-        fields = [
-            "run_id", "profile", "seed", "batch_rows", "repeats", "measure_every",
-            "version", "operation", "rows_affected", "customer_rows",
-            "stored_bytes", "data_bytes", "data_files", "log_bytes", "log_files",
-            "checkpoint_bytes",
-        ]
-        for name in args.queries:
-            fields.extend(f"{name}_{metric}" for metric in (
-                "current_ms", "version_0_ms", "current_samples_ms",
-                "version_0_samples_ms", "paired_ratio",
-            ))
-        writer = csv.DictWriter(output, fieldnames=fields)
+        writer = csv.DictWriter(output, fieldnames=csv_columns(args.queries))
         writer.writeheader()
         customer_rows = source_rows
         for version, operation in enumerate(operations):
@@ -99,7 +96,8 @@ def run(spark, args):
                 row.update(file_metrics(filesystem, table_path))
                 for name in args.queries:
                     timings = query_timings(spark, path, QUERIES[name], args.repeats)
-                    row.update({f"{name}_{metric}": value for metric, value in timings.items()})
+                    for metric, value in timings.items():
+                        row[f"{name}_{metric}"] = value
             writer.writerow(row)
             output.flush()
             print(f"Version {version}: {operation}, {affected} rows affected", flush=True)

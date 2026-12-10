@@ -16,6 +16,23 @@ ROW_METRICS = {
 ROW_CHANGE = {"initial_load": 0, "insert": 1, "update": 0, "delete": -1}
 
 
+def make_plan(profile_name, versions, batch_rows, source_rows):
+    """List the operations and check that each batch can run."""
+    if batch_rows > source_rows:
+        raise ValueError("--batch-rows cannot exceed the source row count")
+
+    profile = PROFILES[profile_name]
+    operations = ["initial_load"]
+    rows = source_rows
+    for step in range(versions):
+        operation = profile[step % len(profile)]
+        if operation != "insert" and rows < batch_rows:
+            raise ValueError("The workload would run out of customers for a full batch")
+        operations.append(operation)
+        rows += ROW_CHANGE[operation] * batch_rows
+    return operations
+
+
 def checked_rows(table, version, operation, expected):
     """Verify the version and row count recorded by Delta."""
     commit = table.history(1).select("version", "operationMetrics").first()
