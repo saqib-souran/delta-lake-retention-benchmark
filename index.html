@@ -31,7 +31,9 @@
         </li>
         <li>
           <h3>Choose a small TPC-H dataset</h3>
-          <p>Both runs start with the same 150,000 customers from TPC-H SF1. The orders table stays fixed. Q22 uses both tables to find high-balance customers with no orders.</p>
+          <p>TPC-H is a standard benchmark with generated business data. I used its Scale Factor 1 dataset (SF1) and loaded two tables: <code>customer</code> has 150,000 customers and their account balances, and <code>orders</code> has 1.5 million orders linked to those customers.</p>
+          <p>I ran two experiments on separate copies of the same starting customer table. One mostly inserted new customer rows. The other mostly updated existing customers' balances. The orders table stayed the same in both runs.</p>
+          <p>Q22 means Query 22 from the TPC-H benchmark. It uses customer balances and order records to find customers in selected countries who have an above-average balance and no orders. I timed it on the latest customer table and on the original version.</p>
         </li>
         <li>
           <h3>Make the changes repeatable</h3>
