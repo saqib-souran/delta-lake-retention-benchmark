@@ -5,12 +5,7 @@ data/tpch/sf1/*
 __pycache__/
 .pytest_cache/
 *.pyc
-results/*.csv
-!results/baseline-append50.csv
-!results/baseline-update50.csv
-!results/baseline-append50-*.csv
-!results/baseline-update50-*.csv
-results/*.png
-!results/workload-storage.png
-!results/workload-latency.png
+/runs/
+/tmp/
+~$*
 .DS_Store

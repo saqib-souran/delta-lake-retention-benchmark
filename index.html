@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A Delta Lake case study on the storage, query, and maintenance costs of retaining table history.">
+  <title>The Cost of Memory — Delta Lake case study</title>
+  <link rel="stylesheet" href="presentation/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <nav class="wrap navigation" aria-label="Presentation">
+      <a class="brand" href="#main">The Cost of Memory</a>
+      <div class="nav-links">
+        <a href="#method">Method</a>
+        <a href="#block1">Block 1</a>
+        <a href="#block2">Block 2</a>
+        <a href="#reproduce">Reproduce</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="course">M2 EIT Data Science · Université de Rennes</p>
+          <h1>The Cost<br>of Memory</h1>
+          <p class="lead">What does it cost to keep old versions of a Delta Lake table?</p>
+          <a class="button" href="#block1">View the results</a>
+        </div>
+        <div class="comparison">
+          <p class="figure-title">Storage at version 50</p>
+          <p class="figure-note">Same starting table · 50 changes per run</p>
+          <div class="bar-label"><span>Insert-heavy</span><strong>141.3 MB</strong></div>
+          <div class="track" aria-hidden="true"><div class="bar insert"></div></div>
+          <div class="bar-label"><span>Update-heavy</span><strong>513.0 MB</strong></div>
+          <div class="track" aria-hidden="true"><div class="bar update"></div></div>
+          <p class="comparison-note">About <strong>3.6× more storage</strong> in the update-heavy run.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="method">
+      <div class="section-intro">
+        <h2>How the experiment works</h2>
+        <p>Delta Lake creates a new version after each change. An older version can still be read when its data files remain available. This is called time travel.</p>
+      </div>
+      <ol class="method">
+        <li><h3>Start with the same data</h3><p>Load 150,000 TPC-H customers into Delta Lake. Spark runs in Docker and stores the table in an S3-compatible service.</p></li>
+        <li><h3>Change the customer table</h3><p>Apply repeatable batches of 250 rows. One run favors inserts and the other favors updates. The orders table stays fixed.</p></li>
+        <li><h3>Measure the checkpoints</h3><p>Track stored bytes, Parquet files, and log size. Time TPC-H Q22 on the latest snapshot and version 0.</p></li>
+      </ol>
+    </section>
+
+    <section class="section band" id="block1">
+      <div class="wrap">
+        <div class="section-intro">
+          <p class="block">Block 1</p>
+          <h2>Keep every version</h2>
+          <p>Both workloads used seed 42 and ran for 50 changes. Measurements were taken at versions 0, 10, 20, 30, 40, and 50.</p>
+        </div>
+        <div class="charts">
+          <figure>
+            <a href="results/block1/initial/workload-storage.png"><img src="results/block1/initial/workload-storage.png" alt="Storage rose from 12.4 MB to 141.3 MB for insert-heavy and 513.0 MB for update-heavy." loading="lazy"></a>
+            <figcaption>Updates can rewrite Parquet files. Files needed by earlier versions still occupy space.</figcaption>
+          </figure>
+          <figure>
+            <a href="results/block1/initial/workload-files.png"><img src="results/block1/initial/workload-files.png" alt="Stored Parquet files grew from two to 62 and 92 for the insert-heavy and update-heavy runs, respectively." loading="lazy"></a>
+            <figcaption>By version 50, the insert-heavy run stored 62 data files and the update-heavy run stored 92.</figcaption>
+          </figure>
+          <figure class="wide">
+            <a href="results/block1/repeated/workload-latency-repeated.png"><img src="results/block1/repeated/workload-latency-repeated.png" alt="Repeated Q22 timing chart compares latest and version 0 latency, with a range across three trials per workload." loading="lazy"></a>
+            <figcaption>Q22 times varied across checkpoints. At version 50, the latest snapshot was faster in all six trials. The timer includes both opening the snapshot and running the query.</figcaption>
+          </figure>
+        </div>
+        <div class="downloads">
+          <a href="results/block1/initial/baseline-append50-20261120-163848.csv" download>Insert-heavy CSV</a>
+          <a href="results/block1/initial/baseline-update50-20261120-163848.csv" download>Update-heavy CSV</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="block2">
+      <div class="section-intro">
+        <p class="block">Block 2</p>
+        <h2>Expire history and compact files</h2>
+        <p>Eight configurations varied workload mix, batch size, and compaction. Each compared seven-day retention on fresh data with immediate expiration on an isolated lab table.</p>
+      </div>
+      <dl class="stats">
+        <div><dt>Median storage recovered</dt><dd>81.7%</dd></div>
+        <div><dt>Snapshot versions still readable</dt><dd>1–2</dd></div>
+        <div><dt>Modeled monthly cost</dt><dd>€0.039–€0.061</dd></div>
+      </dl>
+      <figure class="wide">
+        <a href="results/block2/block2-study-20261209-170206-summary.png"><img src="results/block2/block2-study-20261209-170206-summary.png" alt="Eight configurations comparing storage, readable snapshots, latest Q22 latency, and VACUUM time under both retention settings." loading="lazy"></a>
+        <figcaption>Zero-hour VACUUM made version 0 unreadable in all eight configurations. A 16 MiB compaction target reduced the active file count to one in both workloads. The query times varied.</figcaption>
+      </figure>
+      <div class="downloads">
+        <a href="results/block2/block2-study-20261209-170206.csv" download>Measurements CSV</a>
+        <a href="results/block2/block2-study-20261209-170206-cost.csv" download>Cost model CSV</a>
+      </div>
+    </section>
+
+    <section class="section band" id="reproduce">
+      <div class="wrap end">
+        <div>
+          <h2>Reproduce the study</h2>
+          <p>The guide covers a short live demo, both full experiments, and how to rebuild the plots from the saved CSVs.</p>
+        </div>
+        <a class="button" href="https://github.com/saqib-souran/delta-lake-retention-benchmark/blob/main/REPRODUCE.md">Reproduction guide</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <span>Delta Lake retention case study</span>
+    <a href="https://github.com/saqib-souran/delta-lake-retention-benchmark">View the GitHub repository</a>
+  </footer>
+</body>
+</html>
