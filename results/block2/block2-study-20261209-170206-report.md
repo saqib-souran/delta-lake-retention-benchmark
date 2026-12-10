@@ -42,4 +42,4 @@ The cost model uses the stored footprint at the end of each run, 30 commits, 1,0
 
 [Measurements](block2-study-20261209-170206.csv) [Summary chart](block2-study-20261209-170206-summary.png) [Cost model](block2-study-20261209-170206-cost.csv)
 
-[Reproduction commands and pricing assumptions](../../REPRODUCE.md#3-block-2-retention-and-compaction)
+[Reproduction commands and pricing assumptions](../../docs/full-run-reference.md#3-block-2-retention-and-compaction)
