@@ -13,33 +13,10 @@ from queries import QUERIES
 from workload import PROFILES, apply_change, checked_rows
 
 
-REQUEST_STATS = {
-    "list": ("OBJECT_LIST_REQUEST", "OBJECT_CONTINUE_LIST_REQUESTS"),
-    "put": ("OBJECT_PUT_REQUESTS",),
-    "head": ("OBJECT_METADATA_REQUESTS",),
-    "read_open": ("STREAM_READ_OPENED",),
-}
-
-
-def counters(spark, filesystem):
-    statistics = spark._jvm.org.apache.hadoop.fs.s3a.Statistic
-    counts = filesystem.getIOStatistics().counters()
-    return {
-        group: sum(int(counts.get(getattr(statistics, name).getSymbol())) for name in names)
-        for group, names in REQUEST_STATS.items()
-    }
-
-
-def measure(spark, filesystem, label, action):
-    before = counters(spark, filesystem)
+def elapsed_seconds(action):
     start = perf_counter()
-    value = action()
-    seconds = perf_counter() - start
-    after = counters(spark, filesystem)
-    metrics = {f"{label}_seconds": round(seconds, 4)}
-    for key in before:
-        metrics[f"{label}_{key}"] = after[key] - before[key]
-    return value, metrics
+    action()
+    return round(perf_counter() - start, 4)
 
 
 def query(spark, path, version=None):
@@ -92,18 +69,16 @@ def test_scenario(spark, args, source, source_rows, max_key, profile, batch_rows
             affected = checked_rows(table, version, operation, batch_rows)
             expected_rows.append(expected_rows[-1] + (affected if operation == "insert" else 0))
 
-    _, writes = measure(spark, filesystem, "writes", write_changes)
+    writes_seconds = elapsed_seconds(write_changes)
     before_optimize = file_metrics(filesystem, table_path)
     files_before = len(table.toDF().inputFiles())
 
+    optimize_seconds = 0
     if target_mib:
         target = target_mib * 1024**2
         spark.conf.set("spark.databricks.delta.optimize.minFileSize", target)
         spark.conf.set("spark.databricks.delta.optimize.maxFileSize", target)
-        _, optimize = measure(spark, filesystem, "optimize",
-                              lambda: table.optimize().executeCompaction().collect())
-    else:
-        optimize = {"optimize_seconds": 0, **{f"optimize_{key}": 0 for key in REQUEST_STATS}}
+        optimize_seconds = elapsed_seconds(lambda: table.optimize().executeCompaction().collect())
 
     latest = table.history(1).first().version
     if latest > args.versions:
@@ -120,7 +95,7 @@ def test_scenario(spark, args, source, source_rows, max_key, profile, batch_rows
         if hours == 0:
             spark.conf.set(safety, "false")
         try:
-            _, vacuum = measure(spark, filesystem, "vacuum", lambda: table.vacuum(hours).collect())
+            vacuum_seconds = elapsed_seconds(lambda: table.vacuum(hours).collect())
         finally:
             spark.conf.set(safety, "true")
 
@@ -130,15 +105,13 @@ def test_scenario(spark, args, source, source_rows, max_key, profile, batch_rows
             raise RuntimeError(f"Unexpected snapshot loss after VACUUM {hours} in {path}")
 
         query(spark, path)
-        latest_samples = [measure(spark, filesystem, "query", lambda: query(spark, path))[1]
+        latest_samples = [elapsed_seconds(lambda: query(spark, path))
                           for _ in range(args.repeats)]
         old_times = []
         if 0 in readable:
             query(spark, path, 0)
-            old_times = [measure(spark, filesystem, "query", lambda: query(spark, path, 0))[1]["query_seconds"]
+            old_times = [elapsed_seconds(lambda: query(spark, path, 0))
                          for _ in range(args.repeats)]
-        query_metrics = {key: median(sample[key] for sample in latest_samples)
-                         for key in latest_samples[0]}
         yield {
             "profile": profile, "batch_rows": batch_rows, "versions": args.versions,
             "seed": 42, "query_repeats": args.repeats, "target_mib": target_mib,
@@ -152,7 +125,11 @@ def test_scenario(spark, args, source, source_rows, max_key, profile, batch_rows
             "active_bytes_after_optimize": detail.sizeInBytes,
             "stored_bytes_before_optimize": before_optimize["stored_bytes"],
             "version_0_query_seconds": median(old_times) if old_times else "",
-            **metrics, **writes, **optimize, **vacuum, **query_metrics,
+            **metrics,
+            "writes_seconds": writes_seconds,
+            "optimize_seconds": optimize_seconds,
+            "vacuum_seconds": vacuum_seconds,
+            "query_seconds": median(latest_samples),
         }
 
 

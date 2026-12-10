@@ -70,7 +70,7 @@ docker compose run --rm spark /workspace/src/block2.py --run-id $study --version
 python analysis/summarize_block2.py "runs/block2/block2-$study.csv"
 ```
 
-The summary command creates a chart, cost CSV, and Markdown report beside
+The summary command creates a chart and Markdown report beside
 the measurements. Zero-hour VACUUM permanently removes obsolete files
 inside the new lab tables created by this command. The source Parquet files
 and previously created experiment tables stay available.
@@ -87,7 +87,6 @@ and previously created experiment tables stay available.
 | Timing repetitions | Change `--repeats`. Block 1 also accepts `--queries q13 q22`. The comparison charts use Q22. |
 | Compaction targets | Block 2 defaults to `--targets-mib 0 4 16`. Zero means no OPTIMIZE. |
 | Retention hours | Block 2 defaults to `--retention-hours 168 0`. Supply two values, longest first. Positive values must be at least 168. Fresh files will usually survive both positive windows. |
-| Cost assumptions | Edit the monthly volumes, pricing and exchange-rate constants in [summarize_block2.py](../analysis/summarize_block2.py) and regenerate the summary. |
 
 For a shorter Block 2 comparison, vary one factor while keeping the others
 fixed. This example compares no compaction with an 8 MiB target on the

@@ -1,4 +1,4 @@
-"""Turn a complete Block 2 CSV into figures and a monthly cost estimate."""
+"""Turn a complete Block 2 CSV into a chart and a short results report."""
 
 import argparse
 import csv
@@ -6,40 +6,6 @@ from pathlib import Path
 from statistics import median
 
 import matplotlib.pyplot as plt
-
-
-USD_PER_EUR = 1.0846  # ECB reference rate, 8 December 2026.
-USD_PER_GIB_MONTH = 0.023
-USD_PER_1000_WRITE_LIST = 0.005
-USD_PER_1000_READ_HEAD = 0.0004
-MONTHLY_COMMITS = 30
-MONTHLY_QUERIES = 1000
-MONTHLY_MAINTENANCE = 4
-
-
-def estimate_cost(row):
-    per_month = {
-        "writes": MONTHLY_COMMITS / int(row["versions"]),
-        "query": MONTHLY_QUERIES,
-        "optimize": MONTHLY_MAINTENANCE,
-        "vacuum": MONTHLY_MAINTENANCE,
-    }
-    write_list = sum((float(row[f"{job}_put"]) + float(row[f"{job}_list"])) * count
-                     for job, count in per_month.items())
-    read_head = sum((float(row[f"{job}_head"]) + float(row[f"{job}_read_open"])) * count
-                    for job, count in per_month.items())
-    storage = int(row["stored_bytes"]) / 1024**3 * USD_PER_GIB_MONTH / USD_PER_EUR
-    requests = (write_list * USD_PER_1000_WRITE_LIST + read_head * USD_PER_1000_READ_HEAD)
-    requests /= 1000 * USD_PER_EUR
-    return {
-        "profile": row["profile"], "batch_rows": row["batch_rows"],
-        "target_mib": row["target_mib"], "retention_hours": row["retention_hours"],
-        "write_list_requests_per_month_est": round(write_list, 2),
-        "read_head_requests_per_month_est": round(read_head, 2),
-        "storage_eur_per_month": round(storage, 8),
-        "requests_eur_per_month_est": round(requests, 8),
-        "total_eur_per_month_est": round(storage + requests, 8),
-    }
 
 
 def scenario(row):
@@ -76,8 +42,8 @@ def plot(rows, output):
     plt.close(fig)
 
 
-def write_report(rows, cost, paths):
-    results_path, chart_path, cost_path, report_path = paths
+def write_report(rows, paths):
+    results_path, chart_path, report_path = paths
     before = rows[::2]
     after = rows[1::2]
     savings = [1 - int(new["stored_bytes"]) / int(old["stored_bytes"])
@@ -107,17 +73,16 @@ def write_report(rows, cost, paths):
             for r in compactions
         ),
         "",
-        "| Configuration | Retention (h) | Stored MB | Readable versions | Latest Q22 (s) | Version 0 Q22 (s) | OPTIMIZE (s) | VACUUM (s) | Estimated EUR/month |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Configuration | Retention (h) | Stored MB | Readable versions | Latest Q22 (s) | Version 0 Q22 (s) | OPTIMIZE (s) | VACUUM (s) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for row, estimate in zip(rows, cost):
+    for row in rows:
         historical = row["version_0_query_seconds"]
         historical = f"{float(historical):.2f}" if historical else "Unavailable"
         text.append(
             f"| {scenario(row)} | {row['retention_hours']} | {int(row['stored_bytes']) / 1e6:.2f} | "
             f"{row['readable_versions']} | {float(row['query_seconds']):.2f} | {historical} | "
-            f"{float(row['optimize_seconds']):.2f} | {float(row['vacuum_seconds']):.2f} | "
-            f"{estimate['total_eur_per_month_est']:.5f} |"
+            f"{float(row['optimize_seconds']):.2f} | {float(row['vacuum_seconds']):.2f} |"
         )
     text.extend([
         "",
@@ -131,11 +96,7 @@ def write_report(rows, cost, paths):
         "query time, and maintenance time together. These trials used one local run per configuration, "
         "so latency differences are descriptive.",
         "",
-        "The cost model uses the stored footprint at the end of each run, 30 commits, "
-        "1,000 current queries and four maintenance cycles per month. "
-        "Connector read opens approximate GET requests. The query times describe the local Spark setup.",
-        "",
-        f"[Measurements]({results_path.name}) [Summary chart]({chart_path.name}) [Cost model]({cost_path.name})",
+        f"[Measurements]({results_path.name}) [Summary chart]({chart_path.name})",
         "",
     ])
     report_path.write_text("\n".join(text) + "\n", encoding="utf-8")
@@ -159,21 +120,14 @@ def main():
         parser.error(f"Provide a complete study with {count} configurations and both retention measurements.")
     rows = [by_config[(*pair, hour)] for pair in pairs for hour in hours]
 
-    cost = [estimate_cost(row) for row in rows]
-    cost_path = args.csv.with_name(f"{args.csv.stem}-cost.csv")
-    with cost_path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(cost[0]))
-        writer.writeheader()
-        writer.writerows(cost)
     plot_path = args.csv.with_name(f"{args.csv.stem}-summary.png")
     plot(rows, plot_path)
     report_path = args.csv.with_name(f"{args.csv.stem}-report.md")
-    write_report(rows, cost, (args.csv, plot_path, cost_path, report_path))
+    write_report(rows, (args.csv, plot_path, report_path))
 
     savings = [1 - int(after["stored_bytes"]) / int(before["stored_bytes"])
                for before, after in zip(rows[::2], rows[1::2])]
     print(f"Median storage reduction after {hours[-1]}-hour VACUUM: {median(savings):.1%}")
-    print(f"Cost estimates: {cost_path}")
     print(f"Summary figure: {plot_path}")
     print(f"Results report: {report_path}")
 

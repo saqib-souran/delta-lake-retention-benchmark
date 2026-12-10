@@ -14,7 +14,7 @@ deliverables.
 | Repeatable inserts, updates, and deletes on TPC-H SF1 | [Workload code](../src/workload.py) and [commands](../REPRODUCE.md) |
 | Storage, file count, log and checkpoint size, latest and historical query time | [Block 1 results](../results/README.md#block-1--keep-history) |
 | Retention, workload intensity, file-size targets, and maintenance times | [Block 2 results](../results/README.md#block-2--expire-history-and-compact-files) |
-| Cost estimate for storage and requests | [Cost model](#monthly-cost-model) |
+| Cost estimate for storage and requests | [Next task](#next-task-monthly-cost-estimation) |
 | Final research paper and oral presentation | About eight pages in LaTeX and a separate presentation, per the assignment |
 
 ## Block 1
@@ -60,16 +60,11 @@ counts and sizes. The study has one run per configuration, so the latency
 findings are descriptive. A short lab run compares retention endpoints and
 cannot measure the behavior of files that actually aged for seven days.
 
-## Monthly cost model
+## Next task: Monthly cost estimation
 
-The model assumes 30 workload commits, 1,000 current queries, and four
-maintenance cycles per month. It combines the final measured footprint
-with S3A counters from writes, queries, OPTIMIZE, and VACUUM. Read opens
-approximate GET requests. It uses USD 0.023 per GiB-month, USD 0.005 per
-1,000 PUT/LIST, USD 0.0004 per 1,000 GET/HEAD, and USD 1.0846 per EUR.
-The estimate covers object storage and requests. Compute, transfer, and
-taxes are outside the model. [AWS S3 pricing](https://aws.amazon.com/s3/pricing/)
-[ECB rates, 8 December 2026](https://www.ecb.europa.eu/stats/shared/pdf/eurofxref.pdf)
+Discuss which cloud storage service and region to use with the supervisor.
+Agree on how to measure average stored bytes and count requests, then choose
+a monthly workload before calculating an estimate.
 
 ## Recorded environment
 

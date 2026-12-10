@@ -23,8 +23,9 @@ Zero-hour VACUUM saved a median of **81.7%** of storage in the lab. Version
 active file count, and query times varied.
 
 - [Comparison plot](block2/block2-study-20261209-170206-summary.png)
-- [Measurements](block2/block2-study-20261209-170206.csv) and [cost estimates](block2/block2-study-20261209-170206-cost.csv)
+- [Measurements](block2/block2-study-20261209-170206.csv)
 - [Full experiment table](block2/block2-study-20261209-170206-report.md)
 - [Experiment design](../docs/experiment-design.md) and [run commands](../REPRODUCE.md)
 
 Still to write up: how the lab comparison applies to real retention policies.
+Monthly cost estimation is a [next task](../docs/experiment-design.md#next-task-monthly-cost-estimation).
