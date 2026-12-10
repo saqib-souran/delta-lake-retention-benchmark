@@ -15,3 +15,7 @@ img { display: block; max-width: 100%; height: auto; }
 figcaption { margin-top: .5rem; }
 a { color: #174e9c; text-underline-offset: .15em; }
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+table { width: 100%; max-width: 32rem; border-collapse: collapse; }
+caption { text-align: left; color: #505050; margin-bottom: .35rem; }
+th, td { padding: .3rem .6rem; text-align: left; border-bottom: 1px solid #ccc; }
+summary { cursor: pointer; color: #174e9c; }

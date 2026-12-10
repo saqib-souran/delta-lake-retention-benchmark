@@ -19,15 +19,39 @@
       <figcaption>The update-heavy run used about 3.6 times as much storage at version 50.</figcaption>
     </figure>
     <p><a href="results/block1/initial/workload-files.png">File-count plot</a> · <a href="results/block1/repeated/workload-latency-repeated.png">Q22 latency plot</a></p>
+    <p>I repeated the Q22 comparison three times per workload. At version 50, reading the latest snapshot took 50–72% as long as reading version 0 across the six trials. The timer includes opening the snapshot and running the query.</p>
 
     <h2>Block 2 — Try VACUUM and compaction</h2>
-    <p>In the immediate-expiration lab test, stored bytes fell by a median of 81.7%. Version 0 became unreadable in all eight configurations.</p>
-    <p><a href="results/block2/block2-study-20261209-170206-summary.png">Comparison plot</a> · <a href="results/block2/block2-study-20261209-170206.csv">Measurements CSV</a></p>
+    <p>The seven-day setting kept all snapshots in these fresh tables. With zero-hour VACUUM, storage fell by a median of 81.7% and version 0 became unreadable in all eight configurations. One or two snapshots were still readable because a recent snapshot can share files with the latest one.</p>
 
-    <h2>For the next draft</h2>
+    <h3>What changed after compaction?</h3>
+    <table>
+      <caption>Active Parquet files before and after OPTIMIZE, 250 rows per batch</caption>
+      <thead>
+        <tr><th scope="col">Target</th><th scope="col">Insert-heavy</th><th scope="col">Update-heavy</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">4 MiB</th><td>5 to 2</td><td>3 to 3</td></tr>
+        <tr><th scope="row">16 MiB</th><td>5 to 1</td><td>3 to 1</td></tr>
+      </tbody>
+    </table>
+    <p>With the 16 MiB target, the insert-heavy table still occupied 50.45 MB while keeping history. It fell to 12.75 MB after zero-hour VACUUM. Compaction reduced the active file count. VACUUM removed the obsolete files.</p>
+    <p>Doubling the batch size barely changed the update-heavy storage in this test: 112.24 MB with 250 rows per batch and 112.39 MB with 500. Both runs kept history and skipped compaction. Q22 timings varied across the Block 2 configurations.</p>
+
+    <details>
+      <summary>Show the full Block 2 chart</summary>
+      <figure>
+        <a href="results/block2/block2-study-20261209-170206-summary.png"><img src="results/block2/block2-study-20261209-170206-summary.png" alt="Block 2 comparison of storage, readable snapshots, Q22 time and VACUUM time across eight configurations." loading="lazy"></a>
+        <figcaption>Click the chart to see it full size.</figcaption>
+      </figure>
+    </details>
+    <p>The small workload model gave about €0.039–€0.061 per month for storage and requests, assuming 30 commits and 1,000 queries per month.</p>
+    <p><a href="results/block2/block2-study-20261209-170206.csv">Measurements CSV</a> · <a href="results/block2/block2-study-20261209-170206-cost.csv">Cost estimate CSV</a></p>
+
+    <h2>Questions for the meeting</h2>
     <ul>
-      <li>Explain the variation in Q22 timing.</li>
-      <li>Write up what the retention and compaction results mean.</li>
+      <li>Should I time opening the Delta snapshot separately from running Q22?</li>
+      <li>Which retention window would be most useful to test on data that has actually aged?</li>
     </ul>
     <p><a href="https://github.com/saqib-souran/delta-lake-retention-benchmark/blob/main/REPRODUCE.md">Run commands</a> · <a href="https://github.com/saqib-souran/delta-lake-retention-benchmark">Project on GitHub</a></p>
   </main>
